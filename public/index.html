@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Schneeballschlacht</title>
+<meta name="description" content="Forme Schneebälle und triff deine Freunde oder die Bots. 3D-Schneeballschlacht direkt im Browser.">
+<meta property="og:title" content="Schneeballschlacht">
+<meta property="og:description" content="Komm in meinen Raum und bring warme Handschuhe mit.">
+<meta name="theme-color" content="#d9deee">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/build/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D-Spielfeld"></canvas>
+<div id="frost"></div>
+
+<main id="menu" hidden>
+  <section class="panel" id="home">
+    <h1>Schneeballschlacht</h1>
+    <p class="lead">Schneebälle formen, zielen, werfen. Mit Freunden oder gegen Bots.</p>
+    <p class="note error" id="menuError" role="alert" hidden></p>
+    <label for="name">Dein Name</label>
+    <input id="name" maxlength="16" autocomplete="nickname" spellcheck="false">
+    <div class="look">
+      <div><span class="lbl" id="lc">Jacke</span><div id="colors" role="radiogroup" aria-labelledby="lc"></div></div>
+      <div><span class="lbl" id="lh">Mütze</span><div id="hats"><button type="button" id="hatPrev" aria-label="Vorherige Mütze">‹</button><span id="hatName" aria-live="polite"></span><button type="button" id="hatNext" aria-label="Nächste Mütze">›</button></div></div>
+    </div>
+    <div class="level"><b id="lvl"></b><div class="bar"><i id="xpbar"></i></div><span id="xptext"></span></div>
+    <button class="big primary" id="invited" hidden></button>
+    <button class="big primary" id="quick">Schnell mitspielen</button>
+    <button class="big" id="own">Eigenen Raum öffnen</button>
+    <form id="joinForm">
+      <label for="code">Raumcode von Freunden</label>
+      <div class="row"><input id="code" maxlength="5" placeholder="z. B. K7MPX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Beitreten</button></div>
+    </form>
+    <div class="links"><button type="button" class="link" id="topBtn">Bestenliste</button><button type="button" class="link" id="helpBtn">Steuerung</button></div>
+  </section>
+
+  <section class="panel" id="create" hidden>
+    <h2>Eigener Raum</h2>
+    <p class="lead">Spiel allein gegen Bots oder schick Freunden den Link.</p>
+    <fieldset data-opt="mode"><legend>Modus</legend></fieldset>
+    <fieldset data-opt="bots"><legend>Anzahl Bots</legend></fieldset>
+    <fieldset data-opt="diff"><legend>Bot-Stärke</legend></fieldset>
+    <fieldset data-opt="mins"><legend>Rundenlänge</legend></fieldset>
+    <button class="big primary" id="openRoom">Raum öffnen</button>
+    <button class="big back">Zurück</button>
+  </section>
+
+  <section class="panel" id="top" hidden>
+    <h2>Bestenliste</h2>
+    <div id="topList"></div>
+    <button class="big back">Zurück</button>
+  </section>
+
+  <section class="panel" id="help" hidden>
+    <h2>Steuerung</h2>
+    <dl class="keys">
+      <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Laufen</dd>
+      <dt><kbd>E</kbd> oder rechte Maustaste</dt><dd>Halten: Schneebälle formen</dd>
+      <dt>Linke Maustaste</dt><dd>Halten: ausholen, loslassen: werfen</dd>
+      <dt><kbd>Leertaste</kbd></dt><dd>Springen</dd>
+      <dt><kbd>Tab</kbd></dt><dd>Punktestand</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Pause und Einladungslink</dd>
+    </dl>
+    <p>Am Lagerfeuer wärmst du dich auf. Auf dem Eis liegt kein Schnee, dort kannst du nichts formen. Am Handy erscheinen Knöpfe auf dem Bildschirm.</p>
+    <button class="big back">Zurück</button>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="clock"><div id="score"></div><b id="time">4:00</b></div>
+  <button id="menuBtn" aria-label="Pause">II</button>
+  <ol id="feed" aria-live="polite"></ol>
+  <div id="cross"><i></i><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/></svg></div>
+  <div id="hurt"></div>
+  <div id="pop"></div>
+  <p id="hint"></p>
+  <div id="status">
+    <div class="warm"><span>Wärme</span><div class="bar"><i id="hp"></i></div><b id="hpn"></b></div>
+    <div id="balls" role="img"></div>
+    <div id="buffs"></div>
+  </div>
+  <div id="invite" hidden><span>Raum <b id="inviteCode"></b></span><button id="copyTop">Link kopieren</button></div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <button id="tMake">Formen</button><button id="tJump">Springen</button><button id="tFire">Werfen</button>
+  </div>
+</div>
+
+<div id="frozen" hidden><h2>Eingeschneit!</h2><p id="frozenBy"></p></div>
+<div id="board" class="overlay" hidden><div class="panel wide"><h2 id="boardTitle"></h2><p class="lead" id="boardSub"></p><div id="boardList"></div></div></div>
+<div id="pause" class="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pt">
+  <h2 id="pt">Pause</h2>
+  <p class="lead">Raum <b id="pauseCode"></b>. Das Spiel läuft weiter.</p>
+  <button class="big primary" id="resume">Weiterspielen</button>
+  <button class="big" id="copy">Einladungslink kopieren</button>
+  <label for="sens">Mausempfindlichkeit</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1">
+  <label for="vol">Lautstärke</label><input type="range" id="vol" min="0" max="1" step="0.05">
+  <fieldset data-opt="quality"><legend>Grafik</legend></fieldset>
+  <button class="big danger" id="leave">Raum verlassen</button>
+</div></div>
+<div id="wait" class="overlay" hidden><p id="waitText" role="status"></p></div>
+<div id="toast" role="status"></div>
+<noscript>Für das Spiel muss JavaScript eingeschaltet sein.</noscript>
+<script type="module" src="/build/app.js"></script>
+</body>
+</html>
