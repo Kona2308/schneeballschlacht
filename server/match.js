@@ -5,9 +5,9 @@ import {
 
 const BOT_NAMES = ['Flocke', 'Frosti', 'Eiszapfen-Edi', 'Wuschel', 'Lawinen-Lisi', 'Pulverpaul', 'Schneeeule', 'Zimtstern', 'Bibber-Bert', 'Glühwürmchen', 'Knirsch', 'Polar-Pia'];
 const SKILL = {
-  leicht: { err: 0.085, react: 0.9, turn: 3, charge: 0.45 },
-  mittel: { err: 0.055, react: 0.55, turn: 5, charge: 0.65 },
-  schwer: { err: 0.016, react: 0.22, turn: 9, charge: 0.8 },
+  leicht: { err: 0.28, react: 2, turn: 2, charge: 0.35, lead: 0, rest: 6, dmg: 0.5 },
+  mittel: { err: 0.19, react: 1.3, turn: 3, charge: 0.5, lead: 0.2, rest: 4, dmg: 0.7 },
+  schwer: { err: 0.08, react: 0.6, turn: 5, charge: 0.7, lead: 0.7, rest: 1.6, dmg: 0.9 },
 };
 const END_TIME = 12;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -198,6 +198,7 @@ export class Match {
   }
   damage(v, owner, ball, amount, head) {
     if (v.b.safe > 0) return 0;
+    if (owner?.bot) amount *= (SKILL[this.cfg.diff] || SKILL.mittel).dmg;
     amount = Math.round(amount);
     v.b.hp -= amount; v.calm = 0;
     const l = Math.hypot(ball.vx, ball.vz) || 1, k = ball.giant ? 9 : 3.2;
@@ -335,7 +336,7 @@ export class Match {
       const ready = ai.see && dist < 34 && b.balls > 0 && ai.react <= 0 && q.b.safe < 0.6;
       const onAim = Math.abs(wrap(a.yaw + ai.ex - yaw)) < 0.03;
       if (b.charge > 0) { if (!(b.charge >= power && onAim) && ai.see) bits |= B_FIRE; }
-      else if (ready && b.cool <= 0 && ai.hold <= 0) { bits |= B_FIRE; ai.hold = sk.react * (0.5 + Math.random()); }
+      else if (ready && b.cool <= 0 && ai.hold <= 0) { bits |= B_FIRE; ai.hold = sk.rest * (0.7 + Math.random() * 0.6); }
     } else if (b.charge > 0) bits |= B_FIRE;
     ai.hold = Math.max(0, ai.hold - DT);
     const ice = iceAt(b.x, b.z);
@@ -367,7 +368,7 @@ export class Match {
   }
   aim(p, q, power) {
     let yaw = Math.atan2(p.b.x - q.b.x, p.b.z - q.b.z), pitch = 0;
-    const lead = this.cfg.diff === 'leicht' ? 0.3 : 0.9;
+    const { lead } = SKILL[this.cfg.diff] || SKILL.mittel;
     for (let i = 0; i < 4; i++) {
       const v = throwBall(p.b, yaw, pitch, power, p.b.giant), sp = Math.hypot(v.vx, v.vy, v.vz);
       let tx = q.b.x, tz = q.b.z, d = Math.hypot(tx - v.x, tz - v.z);
